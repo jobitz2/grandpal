@@ -291,6 +291,10 @@ alter table public.help_requests enable row level security;
 alter table public.visits enable row level security;
 alter table public.ratings enable row level security;
 
+-- Supabase grants anon and authenticated full rights on new tables by default; start from nothing.
+revoke all on all tables in schema public from anon, authenticated;
+revoke execute on all functions in schema public from anon, public;
+
 grant usage on schema public to authenticated;
 grant select on all tables in schema public to authenticated;
 grant insert on public.help_requests, public.ratings to authenticated;
