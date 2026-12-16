@@ -284,8 +284,21 @@ grant execute on all functions in schema public to authenticated;
 create policy "orgs: members and admins read" on public.organizations for select
   using (public.is_admin() or id = (select org_id from public.profiles where id = auth.uid()));
 
-create policy "profiles: signed-in users read" on public.profiles for select
-  using (auth.uid() is not null);
+-- Approved helpers are visible to everyone signed in (that's how matching works).
+-- Anyone else is visible only to people with a reason: themselves, admins, their family,
+-- their organization, and the helpers on their requests (or approved helpers, for open ones).
+create policy "profiles: read with a reason" on public.profiles for select using (
+  id = auth.uid() or public.is_admin()
+  or (role = 'helper' and screening_stage = 'approved')
+  or public.cares_for(id) or public.in_my_org(id)
+  or exists (select 1 from public.caregiver_links l
+             where l.senior_id = auth.uid() and l.caregiver_id = profiles.id)
+  or exists (select 1 from public.help_requests r
+             where r.senior_id = profiles.id
+               and (r.helper_id = auth.uid() or (r.status = 'open' and public.is_approved_helper())))
+  or exists (select 1 from public.help_requests r
+             where r.helper_id = profiles.id
+               and (r.senior_id = auth.uid() or public.cares_for(r.senior_id))));
 create policy "profiles: edit own" on public.profiles for update
   using (id = auth.uid() or public.is_admin());
 
