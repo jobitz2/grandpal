@@ -33,7 +33,8 @@ export function makeSupabaseApi(url: string, anonKey: string): Api {
     },
     async signUp({ email, password, full_name, role, city }) {
       const data = check(await sb.auth.signUp({
-        email, password, options: { data: { full_name, role, city } },
+        email, password,
+        options: { data: { full_name, role, city }, emailRedirectTo: window.location.origin + import.meta.env.BASE_URL },
       }))
       return { needsEmailConfirm: !data.session }
     },

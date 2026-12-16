@@ -49,7 +49,7 @@ function Routed() {
 export default function App() {
   return (
     <AppProvider>
-      <BrowserRouter><Routed /></BrowserRouter>
+      <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '')}><Routed /></BrowserRouter>
     </AppProvider>
   )
 }
