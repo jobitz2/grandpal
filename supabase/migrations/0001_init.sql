@@ -62,6 +62,7 @@ create table public.help_requests (
   duration_minutes int not null default 60 check (duration_minutes between 15 and 480),
   days_of_week int[] not null default '{}',       -- routine: 0 = Sunday … 6 = Saturday
   end_on date,                                    -- routine: last day (defaults to 8 weeks)
+  timezone text not null default 'America/Chicago', -- the senior's zone; dates and times are local to it
   preferred_helper_id uuid references public.profiles,
   helper_id uuid references public.profiles,
   status public.request_status not null default 'open',
@@ -195,7 +196,7 @@ begin
   last_day := case when r.schedule = 'once' then r.starts_on
                    else coalesce(r.end_on, r.starts_on + 55) end;
   insert into public.visits (request_id, senior_id, helper_id, starts_at, duration_minutes)
-  select r.id, r.senior_id, auth.uid(), (g.ts::date + r.start_time)::timestamptz, r.duration_minutes
+  select r.id, r.senior_id, auth.uid(), (g.ts::date + r.start_time) at time zone r.timezone, r.duration_minutes
   from generate_series(r.starts_on::timestamp, last_day::timestamp, interval '1 day') as g(ts)
   where r.schedule = 'once' or extract(dow from g.ts)::int = any (r.days_of_week);
 end;
@@ -214,6 +215,21 @@ begin
     and not exists (select 1 from public.visits where request_id = hr.id and status = 'scheduled');
 end;
 $$;
+
+-- Cancelling a request cancels its visits that haven't happened yet.
+create function public.cancel_open_visits() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.status = 'cancelled' and old.status <> 'cancelled' then
+    update public.visits set status = 'cancelled'
+    where request_id = new.id and status = 'scheduled';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger cancel_open_visits after update of status on public.help_requests
+  for each row execute procedure public.cancel_open_visits();
 
 create function public.advance_screening(helper uuid, stage public.screening_stage, note text)
 returns void
@@ -277,8 +293,10 @@ alter table public.ratings enable row level security;
 
 grant usage on schema public to authenticated;
 grant select on all tables in schema public to authenticated;
-grant insert, update on public.profiles, public.help_requests, public.ratings,
-  public.caregiver_links to authenticated;
+grant insert on public.help_requests, public.ratings to authenticated;
+-- column-level: people edit only their own descriptive fields; seniors can only change a request's status
+grant update (full_name, city, bio, interests, services) on public.profiles to authenticated;
+grant update (status) on public.help_requests to authenticated;
 grant execute on all functions in schema public to authenticated;
 
 create policy "orgs: members and admins read" on public.organizations for select
@@ -315,8 +333,9 @@ create policy "requests: parties read" on public.help_requests for select using 
       and (preferred_helper_id is null or preferred_helper_id = auth.uid())));
 create policy "requests: senior or family posts" on public.help_requests for insert with check (
   created_by = auth.uid() and (senior_id = auth.uid() or public.cares_for(senior_id)));
-create policy "requests: senior or family edits" on public.help_requests for update using (
-  senior_id = auth.uid() or public.cares_for(senior_id) or public.is_admin());
+create policy "requests: senior or family cancels" on public.help_requests for update
+  using (senior_id = auth.uid() or public.cares_for(senior_id) or public.is_admin())
+  with check (status = 'cancelled');
 
 create policy "visits: parties read" on public.visits for select using (
   senior_id = auth.uid() or helper_id = auth.uid() or public.cares_for(senior_id)

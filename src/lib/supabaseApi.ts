@@ -67,7 +67,7 @@ export function makeSupabaseApi(url: string, anonKey: string): Api {
     },
     async createRequest(r) {
       const row = check(await sb.from('help_requests')
-        .insert({ ...r, created_by: await uid() }).select().single())
+        .insert({ ...r, created_by: await uid(), timezone: Intl.DateTimeFormat().resolvedOptions().timeZone }).select().single())
       return row as HelpRequest
     },
     async cancelRequest(id) {

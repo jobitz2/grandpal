@@ -37,6 +37,7 @@ export interface HelpRequest {
   duration_minutes: number
   days_of_week: number[]
   end_on: string | null
+  timezone?: string
   preferred_helper_id: string | null
   helper_id: string | null
   status: RequestStatus
