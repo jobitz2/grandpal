@@ -18,7 +18,7 @@ localStorage. Use "Switch person" to see each role and "Reset demo data" to star
 ## Go live on Supabase
 
 1. Create a free project at supabase.com.
-2. SQL editor → run `supabase/migrations/0001_init.sql`.
+2. SQL editor → run the files in `supabase/migrations/` in order (0001, 0002, 0003).
 3. Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`
    (Project settings → API).
 4. `npm run dev`. Sign-ups now create real accounts.
@@ -55,4 +55,6 @@ Self-signup can only choose senior, family or helper; admin and organization are
 - A real background-check provider (Checkr etc.); screening steps are recorded by a screener by hand.
 - Email/SMS notifications, messaging between senior and helper, rescheduling a single visit.
 
-The SQL migration has not yet been run against a live Supabase project.
+The migrations are live on the project `nfvbirtcpwbzqwwtawze` (2026-12-16) and passed a 20-check
+row-level-security test run as five simulated users (rolled back afterwards). Request times are stored
+in the poster's browser time zone, so family posting from another zone would be off.
