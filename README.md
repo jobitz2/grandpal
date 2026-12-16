@@ -4,6 +4,15 @@ Seniors (or their family) post when they need help: rides, groceries, tech help,
 background-checked helpers take the visits. Helpers and seniors are matched by shared interests,
 visits can be one-time or weekly, and seniors rate every visit (Uber/Lyft style).
 
+**Live:** https://jobitz2.github.io/grandpal/ (GitHub Pages; every push to `main` redeploys via
+`.github/workflows/pages.yml`, which reads the Supabase URL and anon key from repo variables).
+
+Supabase dashboard settings the live site needs:
+- Authentication → URL Configuration: Site URL `https://jobitz2.github.io/grandpal/`, and the same
+  URL under Redirect URLs (confirmation emails link back there).
+- Supabase's built-in email only reaches your own team's addresses and is rate-limited. For other
+  people, add custom SMTP (e.g. Resend) or turn off "Confirm email" while piloting.
+
 ## Run it
 
 ```bash
